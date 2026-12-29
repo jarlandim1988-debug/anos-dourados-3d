@@ -723,7 +723,7 @@ function moverBola(dt){const b=bola;b.cool-=dt;if(b.cool<=0)for(const i in chars
 
 /* ===== CARROS ===== */
 const carros=[['#e4583f',3,1,-60],['#ffc933',-3,-1,40],['#3f8fd0',3,1,50]].map(([c,z,d,x])=>{const l=new Lote();l.add('box',c,0,.7,0,4,.8,1.8);l.add('box',c,-.2,1.35,0,2.2,.7,1.6);l.add('box','#bfe3ee',-.2,1.35,0,2.25,.5,1.45);l.add('box','#bfe3ee',-.2,1.35,0,1.8,.5,1.64);for(const a of[-1.25,1.25])for(const b of[-.85,.85])l.add('disco','#222',a,.38,b,.38,.25,.38,PI/2);for(const b of[-.6,.6])l.add('box','#fff2c4',2,.75,b,.08,.2,.3);const m=l.mesh();if(d<0)m.rotation.y=PI;scene.add(m);return{m,x,z,d,v:8,b:{x0:0,x1:0,z0:z-.9,z1:z+.9,h:1.7,carro:1}}});
-function moverCarros(dt){for(const c of carros){let para=false;for(const i in chars){const h=chars[i];const f=(h.x-c.x)*c.d;if(h.on&&abs(h.z-c.z)<2.6&&f>0&&f<10)para=true}for(const o of carros)if(o!=c&&o.z==c.z){const f=(o.x-c.x)*c.d;if(f>0&&f<9)para=true}c.v+=((para?0:8.5)-c.v)*min(1,dt*(para?6:1.2));c.x+=c.v*c.d*dt;if(c.x*c.d>175)c.x=-175*c.d;c.m.position.set(c.x,0,c.z);c.b.x0=c.x-2;c.b.x1=c.x+2}}
+function moverCarros(dt){for(const c of carros){let para=false;for(const i in chars){const h=chars[i];const f=(h.x-c.x)*c.d;if(h.on&&abs(h.z-c.z)<2.6&&f>0&&f<10)para=true}for(const o of carros)if(o!=c&&o.z==c.z){const f=(o.x-c.x)*c.d;if(f>0&&f<9)para=true}c.v+=((para?0:8.5)-c.v)*min(1,dt*(para?6:1.2));c.esp=c.v<.6?(c.esp||0)+dt:0;c.b.h=c.esp>2.5?.1:1.7; /* parado há muito tempo: deixa passar */ c.x+=c.v*c.d*dt;if(c.x*c.d>175)c.x=-175*c.d;c.m.position.set(c.x,0,c.z);c.b.x0=c.x-2;c.b.x1=c.x+2}}
 
 /* ===== ROTINA AUTÔNOMA ===== */
 function plano(c){const h=G0.hora,i=c.id,a=G0.ano,am=AMIGOS.includes(i),q=AMIGOS.indexOf(i);
