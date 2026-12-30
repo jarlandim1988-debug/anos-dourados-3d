@@ -2,11 +2,11 @@
 from escultura import *
 from pecas import LUGAR, VARIA
 
-OLHOS = dict(erick='#7a4a22', victor='#4a2a14', silva='#5a3516', ezio='#4f8a4a', bia='#5a3318', lara='#3f8f86', julia='#3f2412', nina='#7a5a2a')
+OLHOS = dict(erick='#7a4a22', victor='#5a3516', silva='#4a2a14', ezio='#4f8a4a', bia='#5a3318', lara='#3f8f86', julia='#3f2412', nina='#7a5a2a')
 ELENCO = dict(
     erick=dict(cor='#d8402f', pele='#e8b48c', cab='#4a2c1a', est='topete', sob='m', rosto=dict()),
-    victor=dict(cor='#2a67c9', pele='#8d5a3b', cab='#1c1310', est='cacheado', sob='g', rosto=dict(robusto=.25)),
-    silva=dict(cor='#23894a', pele='#c98d62', cab='#20160f', est='curto', sob='g', rosto=dict(robusto=.75)),
+    victor=dict(cor='#2a67c9', pele='#bb8057', cab='#14110f', est='cacheado', sob='g', rosto=dict(robusto=.25)),
+    silva=dict(cor='#23894a', pele='#714732', cab='#14110f', est='curto', sob='g', rosto=dict(robusto=.75)),
     ezio=dict(cor='#a3480c', pele='#f0c9a4', cab='#8a5a2b', est='franja', sob='m', rosto=dict(feminino=.35)),
     bia=dict(cor='#b0317f', pele='#9c6544', cab='#2a1710', est='cacheado2', sob='f', rosto=dict(feminino=1.)),
     lara=dict(cor='#00808a', pele='#f0c9a4', cab='#b5652c', est='comprido', sob='f', rosto=dict(feminino=.9, crianca=.15)),

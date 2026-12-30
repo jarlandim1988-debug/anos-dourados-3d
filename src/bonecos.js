@@ -9,8 +9,13 @@ const suaviza=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 
 /* Luz dos bonecos: sombra quente na pele, brilho em faixa no cabelo, olhos molhados e um contorno de luz do céu. */
 const luzBoneco=s=>{
- s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 extra;varying vec4 vEx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEx=extra;');
- s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vEx;').replace('#include <opaque_fragment>',`
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 extra;varying vec4 vEx;varying float vBoca;').replace('#include <begin_vertex>',`#include <begin_vertex>
+ vEx=extra;vBoca=1.;
+ #ifdef MORPHTARGETS_TEXTURE
+ // boca fechada não deixa entrar luz: os dentes só clareiam quando ela abre
+ if(abs(extra.z-${LUME.dentes})<.02)vBoca=smoothstep(.02,.35,morphTargetInfluences[${EXPR.indexOf('aberta')}]+morphTargetInfluences[${EXPR.indexOf('ooo')}]+morphTargetInfluences[${EXPR.indexOf('sorrisao')}])*.97+.03;
+ #endif`);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vEx;varying float vBoca;').replace('#include <opaque_fragment>',`
  vec3 Lz=directionalLights[0].direction,Hz=normalize(Lz+geometryViewDir),Up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),alb=diffuseColor.rgb;
  float nl=dot(normal,Lz),nh=max(dot(normal,Hz),0.),fr=1.-max(dot(normal,geometryViewDir),0.);
  outgoingLight+=vEx.y*alb*directLight.color*vec3(.115,.036,.016)*smoothstep(-.40,.10,nl)*(1.-smoothstep(.05,.50,nl));
@@ -19,7 +24,7 @@ const luzBoneco=s=>{
  outgoingLight+=vEx.x*(pow(nh,mix(18.,110.,vEx.x))*.42*vEx.x*directLight.color*step(0.,nl)+vEx.x*hemisphereLights[0].skyColor*(.008+.30*pow(fr,3.))*(.5+.5*dot(normal,Up)));
  outgoingLight+=hemisphereLights[0].skyColor*(alb*.8+.10)*pow(fr,3.2)*(.30+.30*dot(normal,Up))*(1.-vEx.z);
  outgoingLight+=vEx.z*alb*(.25+.35*hemisphereLights[0].skyColor);
- outgoingLight=mix(outgoingLight,1.-exp(-outgoingLight*1.5),smoothstep(.35,1.1,max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)))*.62);
+ outgoingLight=mix(outgoingLight,1.-exp(-outgoingLight*1.5),smoothstep(.35,1.1,max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)))*.62)*vBoca;
  #include <opaque_fragment>`)};
 const matBoneco=()=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.onBeforeCompile=luzBoneco;return m};
 const MAT_ROSTO=matBoneco(),MAT_CORPO=matBoneco(),MAT_ESTATUA=matBoneco(),SOMBRA_R=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),SOMBRA_C=SOMBRA_R.clone();
@@ -82,7 +87,7 @@ function figurino(ch){
  const c=ch.cfg,id=ch.id,ano=ch.ano??G0.ano,am=AMIGOS.includes(id),fim=G0.fim&&ch.ano==null,it=ch.ac||{},beca=G0.beca&&(am||c.ano==9),idade=c.ad?40:ANOS[ano].id+(fim?10:0),ex=c.ex||[];
  if(c.dog)return{tipo:'cachorro',rosto:[],corpo:DOG,longe:['dog_corpo_leve','dog_olhos','dog_nariz_leve','dog_lingua_leve','dog_coleira_leve'],cores:{},mix:{}};
  const jaq=!beca&&!fim&&am&&ano>=10,saia=c.saia&&!beca,curta=!c.ad&&ano<4,oc=c.oc||it.oculos||fim&&id=='victor',chapeu=beca?(G0.beca==1?'capelo':''):it.coroa?'coroa':c.bone||it.bone||(am&&id=='erick'&&ano>=6&&ano<10)?'bone':'',fone=it.fone||am&&!fim&&!beca&&ano>=10&&id=='silva';
- const rosto=['cabeca','olhos','sobrancelhas_'+(c.sob||'m'),'cilios_'+(c.sob=='f'?'f':'m'),'lingua'],corpo=['dentes','cabelo_'+c.est,'bracos','sola','cabedal','cadarcos'];
+ const rosto=['cabeca','olhos','sobrancelhas_'+(c.sob||'m'),'cilios_'+(c.sob=='f'?'f':'m'),'lingua','dentes'],corpo=['cabelo_'+c.est,'bracos','sola','cabedal','cadarcos'];
  if(c.barba||fim&&id=='silva')rosto.push('barba');if(c.bigode)rosto.push('bigode');if(c.est=='coque'&&!chapeu)corpo.push('cabelo_coque_liga');
  if(beca)corpo.push('beca','estola','gola','calca');
  else{corpo.push(...jaq||c.jaq?['jaqueta','peitilho','gola_jaqueta']:['camiseta','gola'],...saia?['saia','pernas']:curta?['bermuda','pernas']:['calca']);if(jaq)corpo.push('distintivo_jaqueta');if(c.avental)corpo.push('avental','avental_alcas')}

@@ -3,8 +3,8 @@ const AMIGOS=['erick','victor','silva','ezio'];
 const CFG={
  // cor da roupa, pele, cab(elo), est(ilo), sob(rancelha), iris, rosto = mistura de tipos, larg(ura), omb(ros), alt(ura), ano em que entra
  erick:{nome:'Erick',cor:'#d8402f',pele:'#e8b48c',cab:'#4a2c1a',est:'topete',sob:'m',iris:'#7a4a22',ano:0,par:'bia',casa:'erick',trab:'lanchonete'},
- victor:{nome:'Victor',cor:'#2a67c9',pele:'#8d5a3b',cab:'#1c1310',est:'cacheado',sob:'g',iris:'#4a2a14',rosto:{robusto:.25},alt:1.02,ano:0,par:'lara',casa:'victor',trab:'oficina'},
- silva:{nome:'Silva',cor:'#23894a',pele:'#c98d62',cab:'#20160f',est:'curto',sob:'g',iris:'#5a3516',rosto:{robusto:.75},larg:1.07,alt:.985,ano:4,par:'julia',casa:'silva',trab:'mercado'},
+ victor:{nome:'Victor',cor:'#2a67c9',pele:'#bb8057',cab:'#14110f',est:'cacheado',sob:'g',iris:'#5a3516',rosto:{robusto:.25},alt:1.02,ano:0,par:'lara',casa:'victor',trab:'oficina'},
+ silva:{nome:'Silva',cor:'#23894a',pele:'#714732',cab:'#14110f',est:'curto',sob:'g',iris:'#4a2a14',rosto:{robusto:.75},larg:1.07,alt:.985,ano:4,par:'julia',casa:'silva',trab:'mercado'},
  ezio:{nome:'Ezio',cor:'#a3480c',pele:'#f0c9a4',cab:'#8a5a2b',est:'franja',sob:'m',iris:'#4f8a4a',rosto:{feminino:.35},larg:.94,alt:1.035,ano:6,par:'nina',casa:'ezio',trab:'livraria'},
  bia:{nome:'Bia',cor:'#b0317f',pele:'#9c6544',cab:'#2a1710',est:'cacheado2',sob:'f',iris:'#5a3318',rosto:{feminino:1},larg:.92,omb:.92,alt:.94,ano:9,saia:1},
  lara:{nome:'Lara',cor:'#00808a',pele:'#f0c9a4',cab:'#b5652c',est:'comprido',sob:'f',iris:'#3f8f86',rosto:{feminino:.9,crianca:.15},larg:.91,omb:.92,alt:.95,ano:9},
