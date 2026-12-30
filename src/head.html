@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Anos Dourados 3D</title>
+<meta name="claude:search" content="Jogo 3D de mundo aberto em português, em terceira pessoa e estilo low-poly, sobre a amizade de Erick, Victor, Silva e Ezio do maternal ao fim do Ensino Médio. Explore escola, casas, parque e comércio, cumpra 130 missões, troque de personagem e veja o final feliz. Aventura, simulador de vida, open world, Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--lousa:#12443d;--lousa2:#0c322d;--ouro:#ffc933;--coral:#ff5d47;--papel:#fff7e2;--tinta:#1c2b28;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color-scheme:light;background:#f6a85e;color:var(--tinta);font:500 16px/1.4 "Baloo 2",ui-rounded,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;border-radius:12px;min-height:44px;padding:8px 16px;background:var(--papel)}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--ouro)}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}h2{font-size:32px;line-height:1.05;font-weight:800}h3{font-size:19px;line-height:1.2}
+
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{position:absolute}
+.lousa{background:var(--lousa);color:var(--papel);border-radius:14px;box-shadow:0 0 0 4px #b9793f,0 8px 18px #0005}
+#cart{left:calc(18px + var(--sl));top:calc(18px + var(--st));width:270px;padding:10px 14px 12px}
+#cart b{font-size:19px;line-height:1.15;display:block}
+#pips{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:6px 0 2px}
+#pips i{height:10px;border-radius:4px;background:#ffffff2b}#pips i.ok{background:var(--ouro)}
+#cont{font-weight:700}
+#hora{display:flex;justify-content:space-between;font-size:14px;border-top:2px dashed #ffffff40;margin-top:8px;padding-top:6px}
+#obj{left:calc(18px + var(--sl));top:calc(166px + var(--st));width:270px;background:var(--papel);border-radius:12px;padding:8px 12px;box-shadow:0 5px 14px #0003}
+#obj b{display:block;line-height:1.2}#obj span{font-size:15px;line-height:1.25;display:block}
+#guia{display:flex;align-items:center;gap:6px;font-weight:700;color:#a5301e;font-size:15px}
+#guia svg{width:22px;height:22px;flex:none}
+#mini{right:calc(18px + var(--sr));top:calc(18px + var(--st));width:164px;height:164px;border-radius:50%;box-shadow:0 0 0 4px #b9793f,0 8px 18px #0005;background:#7dbb5a;pointer-events:auto;cursor:pointer}
+#menu{right:calc(18px + var(--sr));top:calc(194px + var(--st));display:flex;gap:6px;pointer-events:auto}
+#menu button{padding:4px 10px;font-size:14px;box-shadow:0 3px 8px #0003}
+#fr{left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sb));display:flex;gap:8px;pointer-events:auto}
+#fr button{width:196px;display:grid;grid-template-columns:46px 1fr;gap:0 12px;text-align:left;padding:6px 10px 6px 6px;align-items:center;box-shadow:0 4px 10px #0003;line-height:1.15}
+#hud,#toque{transition:opacity .22s,visibility .22s}body.papo #hud,body.papo #toque{opacity:0;visibility:hidden}
+#fr i{display:block;grid-row:span 2;width:46px;height:46px;border-radius:50%;font-style:normal;color:#fff;background:var(--k) center/cover;position:relative;box-shadow:0 0 0 2px var(--k)}
+#fr i b{position:absolute;right:-5px;bottom:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--k);font:800 13px/20px "Baloo 2",sans-serif;text-align:center;box-shadow:0 0 0 2px var(--papel)}
+#fr small{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fr span{white-space:nowrap}
+#fr .on{background:var(--ouro);box-shadow:0 0 0 3px var(--tinta)}
+#fr .off{opacity:.62}
+#acao{left:50%;bottom:calc(98px + var(--sb));transform:translateX(-50%);pointer-events:auto;background:var(--coral);color:#fff;box-shadow:0 4px 12px #0005;text-shadow:0 1px 1px #0006;max-width:86vw}
+#feed{right:calc(18px + var(--sr));top:calc(250px + var(--st));width:236px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+#feed p{background:#fff7e2e8;border-radius:10px;padding:4px 10px;font-size:14px;line-height:1.25;border-right:6px solid var(--k);animation:in .3s}
+#toast{left:50%;top:20%;transform:translateX(-50%);background:var(--tinta);color:var(--papel);border-radius:14px;padding:8px 20px;font-weight:700;font-size:19px;text-align:center;opacity:0;transition:opacity .3s;width:max-content;max-width:min(480px,86vw);line-height:1.25}
+#toast.v{opacity:1}
+#crono{left:50%;top:calc(18px + var(--st));transform:translateX(-50%);font-size:34px;font-weight:800;line-height:1;background:var(--coral);color:#fff;border-radius:12px;padding:8px 16px;font-variant-numeric:tabular-nums}
+@keyframes in{from{opacity:0;transform:translateX(20px)}}
+
+#dlg{position:fixed;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);width:min(700px,calc(100vw - 32px));background:var(--papel);border-radius:18px;padding:16px 20px 12px 134px;min-height:104px;box-shadow:0 0 0 5px var(--k),0 14px 40px #0007;cursor:pointer}
+#dlg>i{position:absolute;left:16px;top:-18px;width:104px;height:104px;border-radius:50%;background:var(--k) center/cover;color:#fff;font:800 48px/104px "Baloo 2",sans-serif;text-align:center;box-shadow:0 0 0 5px var(--k),0 6px 16px #0005}
+#dlg h3{color:var(--tinta)}#dlg p{font-size:19px;line-height:1.3}#dlg small{display:block;text-align:right;font-size:14px}
+.painel{position:fixed;inset:0;display:grid;place-items:center;background:#0c322dbb;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb))}
+.folha{background:var(--papel);border-radius:20px;padding:22px 24px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 0 0 6px var(--ouro),0 20px 60px #0008}
+.folha .ops{display:grid;gap:10px;margin-top:16px}.folha .ops button{background:#fff;box-shadow:inset 0 0 0 2px #1c2b2833;text-align:left}
+.folha .ops button.pri{background:var(--ouro);box-shadow:none}
+#dia{width:min(820px,100%)}#dia ul{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px}
+#dia li{background:#fff;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;line-height:1.25}
+#dia li.feito{background:#e3efcf}#dia li.main{box-shadow:inset 0 0 0 2px var(--ouro)}
+#dia li small{display:block;font-size:14px}#dia li button{flex:none;background:var(--ouro);font-size:14px;padding:4px 12px}
+#mapa canvas{width:100%;border-radius:12px;display:block}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#barra{height:44px;border-radius:12px;background:var(--lousa);position:relative;overflow:hidden;margin:18px 0 12px}
+#zona{position:absolute;inset:0 auto 0 0;background:var(--ouro)}#agulha{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:var(--coral);box-shadow:0 0 0 2px #fff}
+
+#titulo{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(5vh + var(--st)) 6vw calc(5vh + var(--sb));background:linear-gradient(#0000 55%,#0c322dcc)}
+#titulo h1{font-size:clamp(54px,11vw,132px);line-height:.82;font-weight:800;color:var(--papel);text-shadow:0 4px 0 #c0482f,0 10px 30px #0006;letter-spacing:-.02em}
+#titulo>div{display:grid;gap:14px;justify-items:start;color:var(--papel);max-width:640px}
+@media(min-width:901px){#titulo>div{max-width:min(640px,40vw)}}
+#titulo p{font-size:19px;text-shadow:0 1px 4px #000a}#titulo button{color:var(--tinta);font-size:20px;padding:10px 28px}
+.lin{display:flex;gap:10px;flex-wrap:wrap}
+.teclas{font-size:15px!important}
+#ano{position:fixed;inset:0;background:var(--ouro);display:grid;place-items:center;padding:24px;overflow:auto;text-align:center}
+#ano>div{max-width:680px;display:grid;gap:14px;justify-items:center}#ano h2{font-size:clamp(40px,8vw,52px)}#ano p{font-size:20px}
+#ano .rostos{display:flex;gap:14px;justify-content:center}#ano .rostos i{width:clamp(68px,15vw,108px);aspect-ratio:1;border-radius:50%;background:var(--k) center/cover;box-shadow:0 0 0 5px var(--papel),0 6px 16px #0003}
+#ano ul{margin:0;padding:12px 26px 12px 40px;background:var(--papel);border-radius:14px;text-align:left}#ano button{background:var(--lousa);color:var(--papel);font-size:19px}
+#fim{position:fixed;left:0;right:0;bottom:0;padding:70px 24px calc(34px + var(--sb));background:linear-gradient(#0000,#0c322df2 45%);color:var(--papel);text-align:center;display:grid;gap:14px;justify-items:center}
+#fim p{font-size:clamp(20px,3vw,27px);line-height:1.25;max-width:760px;font-weight:700}#fim button{color:var(--tinta)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .7s}#flash.v{opacity:1;transition:none}
+#toque{position:fixed;inset:0;pointer-events:none}
+#joy{position:absolute;left:calc(20px + var(--sl));bottom:calc(20px + var(--sb));width:124px;height:124px;border-radius:50%;background:#fff7e255;border:3px solid #fff7e2aa;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:36px;top:36px;width:46px;height:46px;border-radius:50%;background:var(--ouro)}
+#bts{position:absolute;right:calc(18px + var(--sr));bottom:calc(24px + var(--sb));display:grid;gap:10px;pointer-events:auto}
+#bts button{width:78px;height:58px;padding:0;font-size:15px;opacity:.92;touch-action:none}#bts .on{background:var(--ouro)}
+body.touch #fr{left:auto;right:calc(18px + var(--sr));transform:none;bottom:auto;top:calc(250px + var(--st));flex-direction:column;gap:6px}
+body.touch #fr button{width:52px;height:52px;padding:3px;display:block;border-radius:50%}body.touch #fr span,body.touch #fr small,body.touch #feed{display:none}
+body.touch #acao{bottom:calc(160px + var(--sb))}
+@media(max-width:900px){#fr button{width:auto;grid-template-columns:46px}#fr span,#fr small{display:none}}
+@media(max-width:620px){#cart,#obj{width:min(220px,56vw)}#cart{padding:8px 10px}#cart b{font-size:17px}#mini{width:112px;height:112px}
+ #menu{top:calc(140px + var(--st));flex-direction:column;align-items:flex-end}#menu button{min-height:44px}body.touch #fr{top:calc(296px + var(--st))}#feed{display:none}
+ #crono{top:calc(300px + var(--st));font-size:28px}#dlg{padding:14px 16px 10px 98px}#dlg>i{width:74px;height:74px;line-height:74px;font-size:34px;left:12px;top:-14px}#dlg p{font-size:17px}}
+@media(max-height:480px){#obj{top:calc(18px + var(--st));left:calc(306px + var(--sl));width:min(230px,calc(100vw - 470px))}#crono{top:calc(106px + var(--st));font-size:26px;padding:6px 12px}#joy{transform:scale(.85);transform-origin:left bottom}
+ body.touch #fr{top:calc(150px + var(--st));left:calc(18px + var(--sl));right:auto;flex-direction:row}body.touch #acao{bottom:calc(20px + var(--sb));max-width:42vw}body.touch #bts{grid-template-columns:1fr 1fr}#mini{width:120px;height:120px}#menu{top:calc(146px + var(--st))}
+ #titulo{padding-top:calc(16px + var(--st));padding-bottom:calc(14px + var(--sb))}#titulo h1{font-size:clamp(44px,17vh,72px)}#titulo>div{gap:8px;max-width:min(360px,44vw)}#titulo p{font-size:16px}#titulo .teclas{font-size:13px}#titulo button{font-size:18px;padding:8px 22px}
+ #ano{padding:12px}#ano>div{gap:8px}#ano .rostos i{width:64px}#ano h2{font-size:34px}#ano p{font-size:16px}#ano ul{padding:8px 20px 8px 34px}#fim p{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="cart" class="lousa"><b id="anoN"></b><div id="pips"></div><span id="cont"></span><div id="hora"><span id="rel"></span><span id="din"></span></div></div>
+ <div id="obj"><b id="objT"></b><span id="objD"></span><div id="guia"><svg viewBox="0 0 24 24"><path id="seta" d="M12 2l8 18-8-5-8 5z" fill="#d23c25"/></svg><span id="dist"></span></div></div>
+ <canvas id="mini" width="328" height="328" aria-label="Minimapa"></canvas>
+ <div id="menu"><button id="bDia">Diário (J)</button><button id="bMapa">Mapa (M)</button><button id="bSom">Som</button></div>
+ <div id="feed"></div><div id="crono" hidden></div><div id="toast" role="status"></div>
+ <button id="acao" hidden></button><div id="fr"></div>
+</div>
+<div id="toque" hidden><div id="joy"><i></i></div><div id="bts"><button id="tC">Correr</button><button id="tP">Pular</button><button id="tE" class="pri">Ação</button></div></div>
+<div id="dlg" hidden><i></i><h3></h3><p></p><small>Continuar (E ou toque)</small></div>
+<div id="painel" class="painel" hidden></div>
+<div id="ano" hidden></div>
+<div id="fim" hidden><p></p><button class="pri">Continuar</button></div>
+<div id="titulo">
+ <h1>Anos<br>Dourados<br>3D</h1>
+ <div><p>Erick, Victor, Silva e Ezio. Do giz de cera à formatura, uma amizade de cada vez.</p>
+ <div class="lin"><button class="pri" id="jogar" disabled>Montando o bairro…</button><button id="novo" hidden>Começar do zero</button></div>
+ <p class="teclas" id="teclas">WASD ou setas para andar, Shift corre, Espaço pula, E interage. Arraste o mouse (ou Q e E) para girar a câmera.</p></div>
+</div>
+<div id="flash"></div>
