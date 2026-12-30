@@ -305,21 +305,25 @@ function ligaSom(){if(!ac){try{ac=new(window.AudioContext||webkitAudioContext)()
 /* ===== INTERFACE ===== */
 let tToast;const toast=(t,s=2.6)=>{const e=$('toast');e.textContent=t;e.classList.add('v');clearTimeout(tToast);tToast=setTimeout(()=>e.classList.remove('v'),s*1000)};
 const feed=(id,t)=>{const p=document.createElement('p');p.style.setProperty('--k',CFG[id].cor);p.textContent=t;$('feed').append(p);while($('feed').children.length>4)$('feed').firstChild.remove();setTimeout(()=>p.remove(),9000)};
+// No toque, o clique só chega quando o dedo sai da tela. Se nesse meio tempo abriu ou fechou alguma coisa embaixo dele, esse clique não vale
+let mudou=0,encostou=0;const trocaTela=()=>mudou=performance.now();
+addEventListener('pointerdown',()=>encostou=performance.now(),true);
+addEventListener('click',e=>{if(e.detail&&encostou<mudou+150){e.stopPropagation();e.preventDefault()}},true);
 let fila=[],aoFim=null;
-function falar(ls,fim){fila=ls.slice();aoFim=fim;modo='dlg';proxFala()}
+function falar(ls,fim){fila=ls.slice();aoFim=fim;modo='dlg';trocaTela();proxFala()}
 function proxFala(){if(!fila.length){$('dlg').hidden=true;modo='jogo';quemFala=ouvinte=null;const f=aoFim;aoFim=null;f&&f();return}
  const[a,...b]=fila.shift().split('|'),id=a=='eu'?G0.ctl:a,c=CFG[id],d=$('dlg');d.hidden=false;d.style.setProperty('--k',c.cor);d.children[1].textContent=c.nome;d.children[2].textContent=b.join('|');sfx.fala();
  const q=chars[id],f=d.children[0],antes=quemFala;quemFala=q?.on?q:null;f.style.backgroundImage='';f.textContent=q?.foto?'':c.nome.replace(/^(Dona|Seu|Tia|Vó|Mestre|Professora?|Carteiro) /,'')[0];if(q)pedeFoto(q,u=>{if(quemFala==q||!q.on){f.textContent='';f.style.backgroundImage=`url(${u})`}});
  if(q?.on){const e=eu(),tx=b.join('|');q.fala=clamp(tx.length*.055,1,3.6);q.humor=humorDe(tx);q.hm=q.fala+2.2;q.tf=random();
   if(q!=e)ouvinte=e;else if(antes&&antes!=e)ouvinte=antes;else{const m=G0.mis?.m||abertas().find(m=>m.who==G0.ctl),l=fila.map(x=>x.split('|')[0]).find(x=>x!='eu'&&x!=G0.ctl&&chars[x]?.on)||m?.giver;ouvinte=chars[l]?.on?chars[l]:null}if(ouvinte==q)ouvinte=null}}
 $('dlg').onclick=()=>modo=='dlg'&&proxFala();
-function painel(html,cls=''){modo='painel';$('painel').hidden=false;$('painel').innerHTML=`<div class="folha" ${cls}>${html}</div>`;}
-function fechar(){$('painel').hidden=true;$('painel').innerHTML='';barra=null;aoTecla=null;modo='jogo'}
+function painel(html,cls=''){modo='painel';trocaTela();$('painel').hidden=false;$('painel').innerHTML=`<div class="folha" ${cls}>${html}</div>`;}
+function fechar(){$('painel').hidden=true;$('painel').innerHTML='';barra=null;aoTecla=null;modo='jogo';trocaTela()}
 let aoTecla=null;
 function opcoes(tit,txt,ops,sair='Agora não'){painel(`<h2>${esc(tit)}</h2><p>${esc(txt)}</p><div class="ops">${ops.map((o,i)=>`<button id="op${i}" ${i?'':'class="pri"'} ${o.off?'disabled':''}>${i+1}. ${esc(o.t)}</button>`).join('')}${sair?`<button id="opx">${esc(sair)}</button>`:''}</div>`);
  ops.forEach((o,i)=>$('op'+i).onclick=()=>{fechar();o.f()});if(sair)$('opx').onclick=fechar;aoTecla=k=>{const i=+k-1;if(ops[i]&&!ops[i].off){fechar();ops[i].f()}else if(k=='escape'&&sair)fechar()}}
 let barra=null;
-function ritmo(n,txt,fim){const larg=clamp(30-G0.ano,18,30);painel(`<h2>No ritmo!</h2><p>${esc(txt)}</p><div id="barra"><div id="zona"></div><div id="agulha"></div></div><div class="topo"><b id="hits"></b><button class="pri" id="bat">Agora! (Espaço)</button></div>`);
+function ritmo(n,txt,fim){const larg=clamp(30-G0.ano,18,30);painel(`<h2>No ritmo!</h2><p>${esc(txt)}</p><div id="barra"><div id="zona"></div><div id="agulha"></div></div><div class="topo"><b id="hits"></b><button class="pri" id="bat">Agora!${TOUCH?'':' (Espaço)'}</button></div>`);
  barra={n,h:0,p:0,d:1,larg,ini:20+random()*50,fim,v:62+G0.ano*3};const at=()=>{$('zona').style.cssText=`left:${barra.ini}%;width:${larg}%`;$('hits').textContent=`${barra.h} de ${n} acertos`};at();
  const bate=()=>{if(!barra)return;if(barra.p>=barra.ini-1&&barra.p<=barra.ini+larg+1){barra.h++;nota(440+barra.h*70,0,.2);if(barra.h>=n){const f=barra.fim;fechar();f();return}barra.ini=random()*(100-larg);at()}else{sfx.erro();$('hits').textContent='Quase! Espere a agulha entrar no amarelo.'}};
  $('bat').onpointerdown=bate;$('bat').onclick=e=>{if(e.detail===0)bate()};barra.bate=bate;aoTecla=k=>{if(k==' '||k=='e'||k=='enter')bate()}}
@@ -332,6 +336,7 @@ function hudAmigos(){AMIGOS.forEach(i=>{const b=$('f_'+i),c=chars[i],d=disp(i);b
  b.children[2].textContent=!d?'Entra no '+ANOS[CFG[i].ano].n.split(' ')[0]+' ano':i==G0.ctl?'R$ '+round(c.din)+', você':`R$ ${round(c.din)}${c.act?', '+c.act:''}`})}
 
 /* ===== TROCA DE PERSONAGEM ===== */
+const atalho=i=>(TOUCH?'retrato ':'tecla ')+(AMIGOS.indexOf(i)+1);
 const travado=()=>!!(G0.mis&&G0.mis.m.main), podeTrocar=i=>{const p=G0.mis?.m.passos[G0.mis.i];return !travado()||(p?.t=='swap'&&p.to==i)};
 let voo=null;
 function trocar(i){if(modo!='jogo'||i==G0.ctl)return;
@@ -347,7 +352,7 @@ const abertas=()=>{if(G0.fim)return[];const r=ANOS[G0.ano].ms.filter(m=>!tem(m.i
 const foco=()=>{const a=abertas();return a.find(m=>m.id==G0.foco)||a[0]};
 let coisas=[],bagagem=null,tempo=null;
 const area=k=>{const c=chars[k];return P[k]||[c.x,c.z,4]};
-function iniciar(m){if(m.main&&m.who!=G0.ctl){sfx.erro();toast(`Esta missão é do ${CFG[m.who].nome}. Troque para ele (tecla ${AMIGOS.indexOf(m.who)+1}).`,4);return}
+function iniciar(m){if(m.main&&m.who!=G0.ctl){sfx.erro();toast(`Esta missão é do ${CFG[m.who].nome}. Troque para ele (${atalho(m.who)}).`,4);return}
  falar(m.intro,()=>{G0.mis={m,i:-1,n:0};toast(m.nome);avancar()})}
 function limpa(){coisas.forEach(o=>{scene.remove(o.m);o.m.geometry.dispose()});coisas=[];tempo=null;if(bagagem){scene.remove(bagagem);bagagem=null}}
 function avancar(){const M0=G0.mis;limpa();M0.i++;M0.n=0;const p=M0.m.passos[M0.i];hudAmigos();
@@ -356,18 +361,18 @@ function avancar(){const M0=G0.mis;limpa();M0.i++;M0.n=0;const p=M0.m.passos[M0.
  if(p.carry)carga(p.carry);
  if(p.t=='col'){const usados=[];for(let i=0;i<p.n;i++){let q,t=0;do{q=sorteia(p.at)}while(t++<40&&usados.some(u=>hypot(u[0]-q[0],u[1]-q[1])<2.6));usados.push(q);const m=itemMesh(p.item);m.position.set(q[0],1,q[1]);if(p.item!='crianca')m.scale.setScalar(1.35);scene.add(m);coisas.push({m,x:q[0],z:q[1],r:random()*6})}
   if(p.time){const a=area(p.at);tempo=round(comp(e.x,e.z,a[0],a[1])/6+p.n*6+12);M0.lim=tempo}}
- if(p.t=='race'){let d=0,x=e.x,z=e.z;for(const k of p.route){const a=area(k);d+=comp(x,z,a[0],a[1]);x=a[0];z=a[1]}tempo=round(d/8.6*1.45+8);M0.lim=tempo;toast('Valendo! Segure Shift para correr.')}
+ if(p.t=='race'){let d=0,x=e.x,z=e.z;for(const k of p.route){const a=area(k);d+=comp(x,z,a[0],a[1]);x=a[0];z=a[1]}tempo=round(d/8.6*1.45+8);M0.lim=tempo;toast(TOUCH?'Valendo! Ligue o botão Correr.':'Valendo! Segure Shift para correr.')}
  if(p.t=='gol')bolaCentro()}
 function cumpre(m){G0.feitas.push(m.id);const c=eu();c.din+=m.pago;G0.mis=null;G0.foco=null;hudAno();hudAmigos();salvar()}
 function concluir(){const m=G0.mis.m;limpa();const fim=()=>{cumpre(m);sfx.ok();confete(eu().x,eu().z,40);festeja(1.7);toast(`Missão concluída: ${m.nome}. + R$ ${m.pago}`,3.4);if(conta()>=10)setTimeout(passarAno,1400)};m.fim.length?falar(m.fim,fim):fim()}
 // quem estiver por perto comemora junto
 function festeja(t){const e=eu();for(const i in chars){const c=chars[i];if(c.on&&!c.cfg.ad&&hypot(c.x-e.x,c.z-e.z)<11)c.alegre=t+random()*.4}}
 function desistir(){if(!G0.mis)return;limpa();G0.mis=null;hudAmigos();toast('Missão deixada para depois.')}
-function alvo(){const M0=G0.mis;if(!M0){const m=foco();if(!m)return null;if(m.main&&m.who!=G0.ctl){const c=chars[m.who];return{x:c.x,z:c.z,t:m.nome,d:`Troque para o ${CFG[m.who].nome} (tecla ${AMIGOS.indexOf(m.who)+1})`}}const c=chars[m.giver];return{x:c.x,z:c.z,t:m.nome,d:`Fale com ${CFG[m.giver].nome}`}}
+function alvo(){const M0=G0.mis;if(!M0){const m=foco();if(!m)return null;if(m.main&&m.who!=G0.ctl){const c=chars[m.who];return{x:c.x,z:c.z,t:m.nome,d:`Troque para o ${CFG[m.who].nome} (${atalho(m.who)})`}}const c=chars[m.giver];return{x:c.x,z:c.z,t:m.nome,d:`Fale com ${CFG[m.giver].nome}`}}
  const p=M0.m.passos[M0.i],t=M0.m.nome;if(!p){const c=chars[M0.m.giver];return{x:c.x,z:c.z,t,d:`Volte até ${CFG[M0.m.giver].nome}`,fala:M0.m.giver}}
  if(p.t=='talk'||p.t=='quiz'){const c=chars[p.who];return{x:c.x,z:c.z,t,d:p.txt||'Responda à pergunta',fala:p.who}}
  if(p.t=='col'){let b=null,bd=1e9;const e=eu();for(const o of coisas){const d=hypot(o.x-e.x,o.z-e.z);if(d<bd)bd=d,b=o}return{x:b?.x||0,z:b?.z||0,t,d:`${p.txt} (${p.n-coisas.length}/${p.n})`}}
- if(p.t=='swap'){const c=chars[p.to];return{x:c.x,z:c.z,t,d:`${p.txt} (tecla ${AMIGOS.indexOf(p.to)+1})`}}
+ if(p.t=='swap'){const c=chars[p.to];return{x:c.x,z:c.z,t,d:`${p.txt} (${atalho(p.to)})`}}
  if(p.t=='gol')return{x:bola.x,z:bola.z,t,d:`${p.txt} (${M0.n}/${p.n})`};
  const a=area(p.t=='race'?p.route[M0.n]:p.at);return{x:a[0],z:a[1],t,d:p.t=='race'?`${p.txt} (${M0.n+1}/${p.route.length})`:p.txt,anel:1}}
 function passoMissao(dt){const M0=G0.mis;if(!M0||modo!='jogo')return;const p=M0.m.passos[M0.i],e=eu();if(!p)return;
@@ -381,14 +386,14 @@ function passarAno(){if(modo!='jogo'&&modo!='painel'){return void setTimeout(pas
  G0.ano++;G0.hora=7;G0.dia++;G0.foco=null;if(!disp(G0.ctl))G0.ctl='erick';entrarEmCena();refazer();hudAno();hudAmigos();salvar();sfx.ano();confete(eu().x,eu().z,160);telaAno()}
 function entrarEmCena(){for(const i in CFG){const c=chars[i],d=disp(i);if(d&&!c.on){const p=CFG[i].dog?sorteia('coreto'):sorteia('patio');c.x=p[0];c.z=p[1]}c.on=c.g.visible=d}}
 const refazer=()=>{for(const i in chars)vestir(chars[i])};
-function telaAno(){const a=ANOS[G0.ano];modo='ano';$('ano').hidden=false;$('ano').innerHTML=`<div><div class="rostos">${AMIGOS.filter(disp).map(i=>`<i id="r_${i}" style="--k:${CFG[i].cor}"></i>`).join('')}</div><p>${G0.ano?'Mais um ano juntos! Agora vocês têm '+a.id+' anos.':'Era uma vez, no maternal...'}</p><h2>${a.n}</h2><p>${a.txt}</p><ul>${a.novo.map(x=>`<li>${x}</li>`).join('')}</ul><button id="segue">Vamos lá</button></div>`;AMIGOS.filter(disp).forEach(i=>pedeFoto(chars[i],u=>{const e=$('r_'+i);if(e)e.style.backgroundImage=`url(${u})`}));$('segue').onclick=()=>{$('ano').hidden=true;modo='jogo'};$('segue').focus()}
+function telaAno(){const a=ANOS[G0.ano];modo='ano';trocaTela();$('ano').hidden=false;$('ano').innerHTML=`<div><div class="rostos">${AMIGOS.filter(disp).map(i=>`<i id="r_${i}" style="--k:${CFG[i].cor}"></i>`).join('')}</div><p>${G0.ano?'Mais um ano juntos! Agora vocês têm '+a.id+' anos.':'Era uma vez, no maternal...'}</p><h2>${a.n}</h2><p>${a.txt}</p><ul>${a.novo.map(x=>`<li>${TOUCH?x.replace('com a tecla','tocando no retrato'):x}</li>`).join('')}</ul><button id="segue">Vamos lá</button></div>`;AMIGOS.filter(disp).forEach(i=>pedeFoto(chars[i],u=>{const e=$('r_'+i);if(e)e.style.backgroundImage=`url(${u})`}));$('segue').onclick=()=>{$('ano').hidden=true;modo='jogo'};$('segue').focus()}
 
 /* ===== FINAL FELIZ ===== */
 let cena=null;
 const capelos=[];
 function jogaCapelos(){for(const i of[...AMIGOS,'bia','lara','julia','nina']){const c=chars[i],f=fundir(['capelo','capelo_pingente'],medidas('humano',1.78),{jaqueta:'#1c2b4a',acento:c.cfg.cor}),g=geometria(f,false);g.translate(0,-1.74,0);const m=new THREE.Mesh(g,MAT_ESTATUA);m.castShadow=true;scene.add(m);capelos.push({m,x:c.x,y:c.h+.1,z:c.z,a:(random()-.5)*1.1,b:2.6+random()*1.6,c:(random()-.5)*1.1,r:random()*4-2,s:random()*6-3})}G0.beca=2;refazer();sfx.ok();confete(cena.c[0],cena.c[1],120,2,9)}
 function moverCapelos(dt){for(const k of capelos){if(k.y>.06||k.b>0){k.b-=5.2*dt;k.x+=k.a*dt;k.y+=k.b*dt;k.z+=k.c*dt;k.m.rotation.x+=k.r*dt*2;k.m.rotation.y+=k.s*dt;if(k.y<=.06){k.y=.06;k.b=0;k.m.rotation.x=round(k.m.rotation.x/PI)*PI*0}}k.m.position.set(k.x,k.y,k.z)}}
-function finalFeliz(){G0.beca=1;G0.hora=17;refazer();limpa();modo='final';$('hud').hidden=$('toque').hidden=true;
+function finalFeliz(){G0.beca=1;G0.hora=17;refazer();limpa();modo='final';trocaTela();$('hud').hidden=$('toque').hidden=true;
  // ids, começo em x, z, distância entre eles e o que cada um faz
  const por=(ids,x0,z,dx,f)=>ids.forEach((i,n)=>{const c=chars[i];if(!c.on)return;c.x=x0+n*dx;c.z=z+(n%2)*.12;c.ang=0;c.path=null;c.vel=0;c.sempre=1;c.mkl=null;c.festa=f[n%f.length];c.ritmo=.9+random()*.25;c.mira=cam.position}),
   abraco=(x,z)=>{por(AMIGOS,x-1.11,z,.74,['abraco']);chars.erick.mkl=MASC.esq;chars.ezio.mkl=MASC.dir;AMIGOS.forEach(i=>chars[i].ritmo=1)};
@@ -439,13 +444,15 @@ function eventos(){const h=floor(G0.hora);if(h==horaEvt)return;horaEvt=h;for(con
 function andar(c,tx,tz,v,dt){const dx=tx-c.x,dz=tz-c.z,d=hypot(dx,dz);if(d<.15){c.vel=0;return true}const s=min(d,v*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.vel=v;virar(c,atan2(dx,dz),dt*9);return d-s<.4}
 function virar(c,a,k){let d=(a-c.ang)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;c.ang+=d*min(1,k)}
 const olha=(c,o,dt)=>virar(c,atan2(o.x-c.x,o.z-c.z),dt*6);
+// quem tem missão para você para e olha quando você chega perto, em vez de ir embora enquanto você procura o botão
+const esperaVoce=(id,d)=>d<9&&abertas().some(m=>m.giver==id&&(!m.main||m.who==G0.ctl)&&(d<4.5||m==foco()));
 function ia(c,dt){const e=eu(),d=hypot(c.x-e.x,c.z-e.z);c.vel=0;if(c.festa)return;
  if(modo=='dlg'&&quemFala&&d<7){const o=c==quemFala?ouvinte:quemFala;if(o&&o!=c)olha(c,o,dt);c.path=null;if(c.cfg.at){c.x=c.cfg.at[0];c.z=c.cfg.at[1]}return}
  vida(c,d,dt);
  if(c.cfg.at){c.x=c.cfg.at[0];c.z=c.cfg.at[1];if(d<9)olha(c,e,dt);else virar(c,sin(perf*.2+c.fase)*.7,dt);return}
  const M0=G0.mis,segue=M0&&M0.m.main&&M0.m.com.includes(c.id)&&M0.m.who==G0.ctl,al=alvoFala();
- if(al==c.id&&d<9){olha(c,e,dt);c.path=null;return}
- if(d>5)c.pausa=5;if(!M0&&d<3&&e.vel<.5&&modo!='titulo'&&(c.pausa=(c.pausa??5)-dt)>0){olha(c,e,dt);return}
+ if(M0?al==c.id&&d<9:modo!='titulo'&&esperaVoce(c.id,d)){olha(c,e,dt);c.path=null;return}
+ if(d>5)c.pausa=5;if(!M0&&d<3&&modo!='titulo'&&(c.pausa=(c.pausa??5)-dt)>0){olha(c,e,dt);return}
  if(segue){c.act='na missão com você';const n=M0.m.com.indexOf(c.id);if(d<2.4+n*.9){c.path=null;return}
   if(d<26&&reto(c.x,c.z,e.x,e.z)){c.path=null;andar(c,e.x,e.z,d>6?8.8:4.6,dt);return}
   c.esp-=dt;if(!c.path||c.esp<0){c.path=rota(c.x,c.z,e.x,e.z);c.path.shift();c.esp=1.6}seguir(c,8.8,dt);return}
@@ -476,7 +483,8 @@ cv.addEventListener('pointermove',e=>{if(!arr||arr.id!=e.pointerId)return;const 
 for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>arr=null);cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.006,3,13)},{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
 {const j=$('joy'),b=j.firstElementChild;let id=null;const mv=e=>{if(e.pointerId!==id)return;const r=j.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const d=max(1,hypot(x,y));jo.x=x/d;jo.y=y/d;b.style.transform=`translate(${jo.x*38}px,${jo.y*38}px)`};
  j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)};j.onpointermove=mv;j.onpointerup=j.onpointercancel=()=>{id=null;jo.x=jo.y=0;b.style.transform=''};
- $('tC').onpointerdown=()=>{correTq=!correTq;$('tC').classList.toggle('on',correTq)};$('tP').onpointerdown=()=>puloPed=true;$('tE').onpointerdown=e=>{e.preventDefault();if(modo=='jogo'&&acao)acao.f()}}
+ $('tC').onpointerdown=()=>{correTq=!correTq;$('tC').classList.toggle('on',correTq)};$('tP').onpointerdown=()=>puloPed=true;}
+const agir=()=>{if(modo=='jogo'&&acao)acao.f()};if(TOUCH)$('tE').onpointerdown=$('acao').onpointerdown=agir;$('acao').onclick=e=>{if(!TOUCH||!e.detail)agir()};
 function colide(c,ny){for(const b of[...caixas,...carros.map(k=>k.b)]){if(b.h<=ny+.55||c.x<b.x0-.36||c.x>b.x1+.36||c.z<b.z0-.36||c.z>b.z1+.36)continue;const px=clamp(c.x,b.x0,b.x1),pz=clamp(c.z,b.z0,b.z1);let dx=c.x-px,dz=c.z-pz,d=hypot(dx,dz);if(d>=.36)continue;
   if(d>1e-4){c.x=px+dx/d*.36;c.z=pz+dz/d*.36}else{const m=[c.x-b.x0,b.x1-c.x,c.z-b.z0,b.z1-c.z],i=m.indexOf(min(...m));if(i==0)c.x=b.x0-.36;else if(i==1)c.x=b.x1+.36;else if(i==2)c.z=b.z0-.36;else c.z=b.z1+.36}}
  if(noLago(c.x,c.z,.1)){const a=(c.x-72)/20.1,b=(c.z-72)/14.1,r=hypot(a,b)||1;c.x=72+a/r*20.12;c.z=72+b/r*14.12}c.x=clamp(c.x,-124,124);c.z=clamp(c.z,-124,124)}
@@ -590,7 +598,6 @@ function tick(dt){perf+=dt;
   mini()}
  tSave+=dt;if(tSave>12&&jog){tSave=0;hudAmigos();salvar()}
  tempoDia(dt);camera(dt);ceu.position.copy(cam.position);estrelas.position.copy(cam.position)}
-$('acao').onclick=()=>acao&&modo=='jogo'&&acao.f();
 let ult=0,lento=0,media=16;
 function quadro(t){requestAnimationFrame(quadro);const ms=t-ult;ult=t;const dt=clamp(ms/1000,.001,.05);
  // aparelho lento: menos resolução e menos bonecos detalhados. Antes de desenhar, porque mudar o tamanho apaga a tela
@@ -600,7 +607,7 @@ function quadro(t){requestAnimationFrame(quadro);const ms=t-ult;ult=t;const dt=c
 function comecar(novo){ligaSom();desmontarCapa();$('titulo').hidden=true;$('hud').hidden=false;$('toque').hidden=!TOUCH;modo='jogo';entrarEmCena();refazer();hudAno();hudAmigos();const c=eu();yaw=novo?PI:c.ang+PI;goalL.set(c.x,1.4,c.z);voo={t:.1,p:cam.position.clone(),l:new THREE.Vector3(CAPA[0],1.4,CAPA[1])};horaEvt=floor(G0.hora);
  if(novo){G0.hora=7;telaAno()}else if(conta()>=10&&!G0.fim)passarAno();salvar()}
 async function montar(quente){
- document.body.classList.toggle('touch',TOUCH);if(TOUCH)$('teclas').textContent='Use o controle à esquerda para andar, arraste a tela para girar a câmera e toque nos botões à direita.';
+ document.body.classList.toggle('touch',TOUCH);if(TOUCH){$('bDia').textContent='Diário';$('bMapa').textContent='Mapa';$('dlg').lastElementChild.textContent='Toque para continuar'}if(TOUCH)$('teclas').textContent='Use o controle à esquerda para andar, arraste a tela para girar a câmera e toque nos botões à direita.';
  try{await Promise.race([document.fonts.load('800 40px "Baloo 2"'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
  cenario();for(const k in lotes)scene.add(lotes[k].mesh());const v=vidro.mesh(VIDRO,false);scene.add(v);navegar();fazMapa();
  const ini={erick:[-60,-22],victor:[-57,-24]};for(const i in CFG){const p=CFG[i].at||ini[i]||[-60,-28];criar(i,CFG[i],p[0],p[1])}
